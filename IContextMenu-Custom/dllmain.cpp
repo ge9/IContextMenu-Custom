@@ -16,28 +16,73 @@ class __declspec(uuid(MYCONTEXT_CLSID_STR)) CFooContextMenuDummy;
 const CLSID CLSID_FooContextMenu = __uuidof(CFooContextMenuDummy);
 LONG g_cRefModule = 0; 
 
-// replace placeholders
+// {<ph>,<kind>,<prefix>,<suffix>} を展開する。
+// kind: files(全項目をスペース区切り) / file(先頭1項目) / dir
 static std::wstring BuildCommandLine(const std::wstring& tmpl,
     const std::vector<std::wstring>& files,
     const std::wstring& dir,
-    const PlaceholderTokens& ph)
+    const std::wstring& phName)
 {
-    std::wstring joined;
-    for (size_t i = 0; i < files.size(); ++i)
+    const std::wstring openTag = L"{" + phName + L",";
+    std::wstring out;
+    size_t pos = 0;
+
+    while (pos < tmpl.size())
     {
-        if (i) joined += L' ';
-        joined += L'"';
-        joined += files[i];
-        joined += L'"';
+        size_t start = tmpl.find(openTag, pos);
+        size_t close = (start == std::wstring::npos) ? start : tmpl.find(L'}', start + openTag.size());
+        if (close == std::wstring::npos)
+        {
+            out.append(tmpl, pos, std::wstring::npos); // 以降にプレースホルダーは無い
+            break;
+        }
+        out.append(tmpl, pos, start - pos);
+
+        std::wstring body = tmpl.substr(start + openTag.size(), close - start - openTag.size());
+        std::wstring kind = body, prefix, suffix;
+        size_t c1 = body.find(L',');
+        if (c1 != std::wstring::npos)
+        {
+            kind = body.substr(0, c1);
+            std::wstring rest = body.substr(c1 + 1);
+            size_t c2 = rest.find(L',');
+            prefix = rest.substr(0, c2);        // c2==npos なら rest 全体が prefix
+            if (c2 != std::wstring::npos)
+                suffix = rest.substr(c2 + 1);
+        }
+        kind = Trim(kind);
+
+        auto decorate = [&](const std::wstring& s) { return prefix + s + suffix; };
+
+        bool known = true;
+        std::wstring expanded;
+        if (_wcsicmp(kind.c_str(), L"files") == 0)
+        {
+            for (size_t i = 0; i < files.size(); ++i)
+            {
+                if (i) expanded += L' ';
+                expanded += decorate(files[i]);
+            }
+        }
+        else if (_wcsicmp(kind.c_str(), L"file") == 0)
+        {
+            if (!files.empty()) expanded = decorate(files[0]);
+        }
+        else if (_wcsicmp(kind.c_str(), L"dir") == 0)
+        {
+            expanded = decorate(dir);
+        }
+        else
+        {
+            known = false;
+        }
+
+        if (known) out += expanded;
+        else       out.append(tmpl, start, close - start + 1); // 未知のkindはそのまま残す
+        pos = close + 1;
     }
 
-    std::wstring result = tmpl;
-    bool hadFilesPlaceholder = ReplaceAll(result, ph.files, joined);
-    ReplaceAll(result, ph.dir, L'"' + dir + L'"');
-    if (!files.empty())
-        ReplaceAll(result, ph.file, L'"' + files[0] + L'"');
-
-    return result;
+    return out;
 }
 
 static bool IsDirectoryPath(const std::wstring& p)
@@ -362,7 +407,7 @@ public:
 
         bool pipeMode = item.command.front() == L'|';
 
-        PlaceholderTokens ph = ConfigStore::Instance().GetPlaceholderTokens();
+        std::wstring ph = ConfigStore::Instance().GetPlaceholderName();
         std::wstring cmdBody = pipeMode ? item.command.substr(1) : item.command;
         std::wstring cmdLine = BuildCommandLine(cmdBody, !m_selectedPaths.empty()? m_selectedPaths: std::vector<std::wstring>{ m_folderPath }, m_folderPath, ph);
 

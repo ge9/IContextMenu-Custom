@@ -10,9 +10,8 @@
 ; If false (default), the configuration remains unchanged until explorer.exe is restarted.
 ; nopersistent=false
 ;
-; Placeholders are configured as follows:
-; placeholder_files={files}
-; placeholder_file={file}
+; placeholder_string=ctxmenu_ph
+
 nopersistent=true
 
 ; ============================================================================
@@ -46,10 +45,10 @@ nopersistent=true
 ;
 ; ---- placeholders -----------------------------------------------------
 ; The placeholder string can be changed in the global configurations.
-; All paths are quoted.
-;   {file}  ... The first one of the file (or directory) selected. If nothing is selected (background click), same as {dir}.
-;   {files} ... Space-separated list of all the files (or directories) selected
-;   {dir}   ... The background directory (for DragDrop, Background and DesktopBackground).
+; example:
+;   {ctxmenu_ph,file,,}  ... The first one of the file (or directory) selected, without quotations. If nothing is selected (background click), same as {ctxmenu_ph,dir,,}.
+;   {ctxmenu_ph,files,","} ... Space-separated list of all the files (or directories) selected, in double quotations
+;   {ctxmenu_ph,dir,,}   ... The background directory (for DragDrop, Background and DesktopBackground), without quotations. 
 
 [item]
 class=DragDrop

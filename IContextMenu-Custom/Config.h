@@ -38,12 +38,7 @@ struct MenuItemConfig
     bool         separatorAfter = false;
     PositionSpec position;
 };
-struct PlaceholderTokens
-{
-    std::wstring files = L"{files}";
-    std::wstring file = L"{file}";
-    std::wstring dir = L"{dir}";
-};
+
 
 bool ParseClassName(const std::wstring& raw, MenuClass& outClass, std::wstring& outExtension);
 
@@ -54,7 +49,7 @@ public:
     void EnsureLoaded();
     std::vector<MenuItemConfig> GetAllItems() const;
 
-    PlaceholderTokens GetPlaceholderTokens() const;
+    std::wstring GetPlaceholderName() const;
 
     std::wstring GetConfigPath() const { return m_configPath; }
 
@@ -69,5 +64,5 @@ private:
     bool         m_forceReloadEveryTime = false; // nopersistent=true Ç™ç≈å„Ç…ì«ÇÒÇæì‡óeÇ…Ç†Ç¡ÇΩÇ©Ç«Ç§Ç©
 
     std::vector<MenuItemConfig> m_items;
-    PlaceholderTokens m_placeholders;
+    std::wstring m_placeholderName = L"ctxmenu_ph";
 };

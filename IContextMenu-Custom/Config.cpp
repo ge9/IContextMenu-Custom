@@ -89,7 +89,7 @@ void ConfigStore::EnsureLoaded()
 void ConfigStore::LoadNow()
 {
     m_items.clear();
-    m_placeholders = PlaceholderTokens{}; // デフォルトに戻す
+    m_placeholderName = L"ctxmenu_ph"; // デフォルトに戻す
     m_forceReloadEveryTime = false;       // デフォルトに戻す（下でnopersistent=trueなら立て直す）
 
     std::wstring text = ReadTextFileUtf8(m_configPath);
@@ -195,9 +195,8 @@ void ConfigStore::LoadNow()
     }
     flushItem();
 
-    if (globalKv.count(L"placeholder_files")) m_placeholders.files = globalKv[L"placeholder_files"];
-    if (globalKv.count(L"placeholder_file"))  m_placeholders.file = globalKv[L"placeholder_file"];
-    if (globalKv.count(L"placeholder_dir"))   m_placeholders.dir = globalKv[L"placeholder_dir"];
+    if (globalKv.count(L"placeholder_string") && !globalKv[L"placeholder_string"].empty())
+        m_placeholderName = globalKv[L"placeholder_string"];
     if (globalKv.count(L"nopersistent"))
         m_forceReloadEveryTime = (globalKv[L"nopersistent"] == L"true" || globalKv[L"nopersistent"] == L"1");
 }
@@ -210,10 +209,10 @@ std::vector<MenuItemConfig> ConfigStore::GetAllItems() const
     return result;
 }
 
-PlaceholderTokens ConfigStore::GetPlaceholderTokens() const
+std::wstring ConfigStore::GetPlaceholderName() const
 {
     EnterCriticalSection(&m_cs);
-    PlaceholderTokens result = m_placeholders;
+    std::wstring result = m_placeholderName;
     LeaveCriticalSection(&m_cs);
     return result;
 }
